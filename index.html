@@ -211,7 +211,7 @@
 
     var roots = [];          // top-level boxes; every box has a children array (the boxes beneath it)
     var els = new Map();     // box id -> element
-    var seq = 0, editId = null, drag = null, lastPos = {}, prevW = 0, editTool = false, reorderTool = false, menuFor = null, menuKind = 'flow', manualView = false, lastFit = [0, 0, 0, 0], freshId = null;
+    var seq = 0, editId = null, drag = null, lastPos = {}, prevW = 0, editTool = false, reorderTool = false, menuFor = null, menuKind = 'flow', menuGuardUntil = 0, manualView = false, lastFit = [0, 0, 0, 0], freshId = null;
     var TOUCH = !(window.matchMedia && window.matchMedia('(hover: hover)').matches);   // phones: add/delete goes through a menu
     var undoStack = [], redoStack = [], pending = null;   // history of whole-chart snapshots
 
@@ -431,7 +431,7 @@
         var moved = drag.moved, before = drag.before, touched = drag.touch;
         drag = null;
         if (moved) { record(before); render(); return; }
-        if (editTool) startEdit(id); else if (reorderTool) showMenu(id, 'reorder'); else if (TOUCH || touched) showMenu(id, 'flow'); else addChild(id);
+        if (editTool) startEdit(id); else if (reorderTool) showMenu(id, 'reorder', true); else if (TOUCH || touched) showMenu(id, 'flow', true); else addChild(id);
       }
       el.addEventListener('pointermove', move);
       el.addEventListener('pointerup', up);
@@ -603,9 +603,10 @@
     }
     var CHEV_L = '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 5.5L8 11l5.5 5.5"/></svg>';
     var CHEV_R = '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5.5L14 11l-5.5 5.5"/></svg>';
-    function showMenu(id, kind) {
+    function showMenu(id, kind, fromTap) {
       var el = els.get(id); if (!el) return;
       hideMenu();
+      menuGuardUntil = fromTap ? Date.now() + 450 : 0;   // see the click guard below
       menuFor = id; menuKind = kind; el.classList.add('fc-touch');
       menu.style.left = el.style.left; menu.style.top = el.style.top;
       menu.style.width = W + 'px'; menu.style.height = H + 'px';
@@ -616,6 +617,8 @@
       menu.hidden = false;
     }
     menu.addEventListener('click', function (e) {
+      // Android Chrome sends a click after the tap that opened the overlay; it lands on the new buttons, so ignore it
+      if (Date.now() < menuGuardUntil) return;
       var btn = e.target.closest('button'); if (!btn || menuFor === null) return;
       var id = menuFor, act = btn.getAttribute('data-act'); hideMenu();
       if (act === 'add') addChild(id);

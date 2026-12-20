@@ -108,7 +108,15 @@
   }
   [data-flowchart] .fc-mode button[aria-pressed="true"] { background: var(--fc-bg); color: var(--fc-ring); }
   [data-flowchart] .fc-mode button:focus-visible { outline: 2px solid var(--fc-ring); outline-offset: 1px; }
-  [data-flowchart] .fc-box.fc-touch::before { opacity: 1; }
+  /* tapped (touch) overlay: plus in a circle, minus in a circle */
+  [data-flowchart] .fc-box.fc-touch::before {
+    opacity: 1;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='16' cy='16' r='12.5'/%3E%3Cpath d='M16 10v12M10 16h12'/%3E%3C/svg%3E") 25% 50% / 36px 36px no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23ff4d4d' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='16' cy='16' r='12.5'/%3E%3Cpath d='M10 16h12'/%3E%3C/svg%3E") 75% 50% / 36px 36px no-repeat,
+      linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.3)) 50% 50% / 1px 70% no-repeat,
+      rgba(18, 22, 34, .88);
+  }
   [data-flowchart] .fc-halves { position: absolute; z-index: 3; display: flex; border-radius: 14px; overflow: hidden; }
   [data-flowchart] .fc-halves[hidden] { display: none; }
   [data-flowchart] .fc-halves button {
@@ -211,7 +219,7 @@
 
     var roots = [];          // top-level boxes; every box has a children array (the boxes beneath it)
     var els = new Map();     // box id -> element
-    var seq = 0, editId = null, drag = null, lastPos = {}, prevW = 0, editTool = false, reorderTool = false, menuFor = null, menuKind = 'flow', menuGuardUntil = 0, manualView = false, lastFit = [0, 0, 0, 0], freshId = null;
+    var seq = 0, editId = null, drag = null, lastPos = {}, prevW = 0, editTool = false, reorderTool = false, menuFor = null, menuKind = 'flow', menuArmed = false, manualView = false, lastFit = [0, 0, 0, 0], freshId = null;
     var TOUCH = !(window.matchMedia && window.matchMedia('(hover: hover)').matches);   // phones: add/delete goes through a menu
     var undoStack = [], redoStack = [], pending = null;   // history of whole-chart snapshots
 
@@ -606,7 +614,7 @@
     function showMenu(id, kind, fromTap) {
       var el = els.get(id); if (!el) return;
       hideMenu();
-      menuGuardUntil = fromTap ? Date.now() + 450 : 0;   // see the click guard below
+      menuArmed = false;                                  // only a fresh press on the overlay counts
       menuFor = id; menuKind = kind; el.classList.add('fc-touch');
       menu.style.left = el.style.left; menu.style.top = el.style.top;
       menu.style.width = W + 'px'; menu.style.height = H + 'px';
@@ -616,9 +624,12 @@
         : '<button type="button" data-act="add" aria-label="Add child box"></button><button type="button" data-act="del" aria-label="Delete box"></button>';
       menu.hidden = false;
     }
+    menu.addEventListener('pointerdown', function () { menuArmed = true; });
     menu.addEventListener('click', function (e) {
-      // Android Chrome sends a click after the tap that opened the overlay; it lands on the new buttons, so ignore it
-      if (Date.now() < menuGuardUntil) return;
+      // Android Chrome sends a click right after the tap that opened the overlay, and it lands on the new buttons.
+      // Only act on a click that follows a fresh press on the overlay (or a keyboard activation).
+      if (!menuArmed && e.detail !== 0) return;
+      menuArmed = false;
       var btn = e.target.closest('button'); if (!btn || menuFor === null) return;
       var id = menuFor, act = btn.getAttribute('data-act'); hideMenu();
       if (act === 'add') addChild(id);

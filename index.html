@@ -109,14 +109,19 @@
   [data-flowchart] .fc-mode button[aria-pressed="true"] { background: var(--fc-bg); color: var(--fc-ring); }
   [data-flowchart] .fc-mode button:focus-visible { outline: 2px solid var(--fc-ring); outline-offset: 1px; }
   /* tapped (touch) overlay: plus in a circle, minus in a circle */
-  [data-flowchart] .fc-box.fc-touch::before {
-    opacity: 1;
+  /* tapped (touch) overlay lives on its own layer, so fading it out never reveals the mouse overlay's icons */
+  [data-flowchart] .fc-box::after {
+    content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit;
+    pointer-events: none; opacity: 0; transition: opacity .12s;
     background:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='16' cy='16' r='12.5'/%3E%3Cpath d='M16 10v12M10 16h12'/%3E%3C/svg%3E") 25% 50% / 36px 36px no-repeat,
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23ff4d4d' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='16' cy='16' r='12.5'/%3E%3Cpath d='M10 16h12'/%3E%3C/svg%3E") 75% 50% / 36px 36px no-repeat,
       linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.3)) 50% 50% / 1px 70% no-repeat,
       rgba(18, 22, 34, .88);
+  
   }
+  [data-flowchart] .fc-box.fc-touch::after { opacity: 1; }
+  [data-flowchart] .fc-box.fc-touch::before { opacity: 0 !important; transition: none; }   /* mouse overlay never shows on a tapped box */
   [data-flowchart] .fc-halves { position: absolute; z-index: 3; display: flex; border-radius: 14px; overflow: hidden; }
   [data-flowchart] .fc-halves[hidden] { display: none; }
   [data-flowchart] .fc-halves button {
@@ -127,7 +132,7 @@
   [data-flowchart][data-tool="edit"] .fc-box, [data-flowchart] .fc-input { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M7 3h10M7 21h10M12 3v18' stroke='%2307080c' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") 12 12, text; }
   [data-flowchart][data-tool="edit"][data-theme="light"] .fc-box, [data-flowchart][data-theme="light"] .fc-input { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M7 3h10M7 21h10M12 3v18' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") 12 12, text; }
   [data-flowchart][data-tool="edit"] .fc-box:hover { outline-color: var(--fc-ring); }
-  [data-flowchart][data-tool="edit"] .fc-box::before { display: none; }
+  [data-flowchart][data-tool="edit"] .fc-box::before, [data-flowchart][data-tool="edit"] .fc-box::after { display: none; }
   [data-flowchart] .fc-undo { bottom: 16px; right: 70px; }
   [data-flowchart] .fc-redo { bottom: 16px; right: 16px; }
   [data-flowchart] .fc-btn:not(:disabled):hover { background: var(--fc-box-hover); }
@@ -141,8 +146,8 @@
   [data-flowchart] .fc-center { bottom: 70px; left: 16px; }   /* sits above the pan tool */
   [data-flowchart]:not([data-pan]) .fc-center { display: none; }   /* only shown while pan is on */
   [data-flowchart] .fc-mode-reorder { }
-  [data-flowchart][data-tool="reorder"] .fc-box::before { display: none; }
-  [data-flowchart][data-tool="pan"] .fc-box::before { display: none; }
+  [data-flowchart][data-tool="reorder"] .fc-box::before, [data-flowchart][data-tool="reorder"] .fc-box::after { display: none; }
+  [data-flowchart][data-tool="pan"] .fc-box::before, [data-flowchart][data-tool="pan"] .fc-box::after { display: none; }
   [data-flowchart] .fc-halves button { display: grid; place-items: center; color: var(--fc-text); }
   [data-flowchart] .fc-halves.fc-arrows { background: transparent; }
   [data-flowchart] .fc-scroll { scrollbar-width: none; overscroll-behavior: contain; touch-action: none; }
